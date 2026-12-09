@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -664,6 +665,67 @@ footer a {
   }
 }
 
+
+/* ===== VERSION 1.1: LINE-NUMBERED INVESTIGATION EDITOR ===== */
+.editor-shell {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  min-height: 340px;
+  background: #0a120c;
+  overflow: hidden;
+}
+.line-gutter {
+  height: 340px;
+  padding: 20px 10px 20px 0;
+  color: #70846b;
+  background: #0d170f;
+  border-right: 1px solid var(--border);
+  text-align: right;
+  font: 13px/1.8 "Courier New", monospace;
+  white-space: pre;
+  user-select: none;
+  overflow: hidden;
+}
+.line-gutter span {
+  display: block;
+  height: 23.4px;
+}
+.line-gutter span.error-line {
+  color: #ff8b82;
+  background: rgba(255,101,94,.16);
+  font-weight: 900;
+}
+.editor-shell textarea {
+  min-height: 340px;
+  height: 340px;
+  padding: 20px 14px;
+  resize: vertical;
+  overflow: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+  line-height: 1.8;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-attachment: local;
+  border-left: 0;
+}
+.editor-shell textarea.has-error {
+  background-color: rgba(255,101,94,.025);
+}
+.editor-shell textarea:focus {
+  outline: none;
+}
+.error-location-note {
+  margin-top: 10px;
+  color: var(--yellow);
+  font: 11px/1.6 "Courier New", monospace;
+}
+@media(max-width:750px) {
+  .editor-shell { min-height: 250px; }
+  .line-gutter { height: 250px; }
+  .editor-shell textarea { min-height: 250px; height: 250px; }
+}
+
 </style>
 </head>
 
@@ -696,13 +758,16 @@ footer a {
     <span id="charCount">0 characters</span>
   </div>
 
-  <textarea id="jsonInput" spellcheck="false"
-    placeholder='Paste your JSON here...
+  <div class="editor-shell">
+    <div id="lineNumbers" class="line-gutter" aria-hidden="true">1</div>
+    <textarea id="jsonInput" spellcheck="false" wrap="off"
+      placeholder='Paste your JSON here...
 
 {
   "name": "John",
   "age": 25
 }'></textarea>
+  </div>
 
   <div class="actions">
     <button class="primary" onclick="investigate()">Investigate JSON</button>
@@ -772,8 +837,48 @@ input.addEventListener("input", () => {
 
   validJSON = false;
   updateButtons(false);
+  clearErrorHighlight();
+  renderLineNumbers();
   reportState.textContent = "Evidence changed";
 });
+
+input.addEventListener("scroll", () => {
+  document.getElementById("lineNumbers").scrollTop = input.scrollTop;
+});
+
+function renderLineNumbers(errorLine = null) {
+  const gutter = document.getElementById("lineNumbers");
+  const count = Math.max(1, input.value.split("\n").length);
+  const numbers = [];
+
+  for (let line = 1; line <= count; line++) {
+    numbers.push(
+      `<span class="${line === errorLine ? "error-line" : ""}">${line}</span>`
+    );
+  }
+
+  gutter.innerHTML = numbers.join("");
+  gutter.scrollTop = input.scrollTop;
+}
+
+function clearErrorHighlight() {
+  input.classList.remove("has-error");
+  input.style.backgroundImage = "none";
+  renderLineNumbers();
+}
+
+function highlightErrorLine(line) {
+  const safeLine = Math.max(1, line);
+  const styles = getComputedStyle(input);
+  const lineHeight = parseFloat(styles.lineHeight) || 23.4;
+  const paddingTop = parseFloat(styles.paddingTop) || 20;
+  const top = paddingTop + (safeLine - 1) * lineHeight;
+
+  input.classList.add("has-error");
+  input.style.backgroundImage =
+    `linear-gradient(to bottom, transparent ${top}px, rgba(255,101,94,.24) ${top}px, rgba(255,101,94,.24) ${top + lineHeight}px, transparent ${top + lineHeight}px)`;
+  renderLineNumbers(safeLine);
+}
 
 function updateButtons(enabled) {
   ["formatBtn","minifyBtn","copyBtn","downloadBtn"]
@@ -793,41 +898,67 @@ function showStatus(type, icon, heading, message) {
 
 function locateError(error, source) {
   let position = null;
+  let accuracy = "approximate";
+  const message = String(error && error.message ? error.message : "");
 
-  const match = error.message.match(/position\s+(\d+)/i);
-
-  if (match) {
-    position = Number(match[1]);
+  // Chromium-based browsers commonly include an absolute character position.
+  const positionMatch = message.match(/position\s+(\d+)/i);
+  if (positionMatch) {
+    position = Number(positionMatch[1]);
+    accuracy = "browser-reported";
   }
 
+  // Firefox and some other parsers report line and column instead.
   if (position === null) {
-    const lineMatch = error.message.match(/line\s+(\d+)\s+column\s+(\d+)/i);
-
+    const lineMatch = message.match(/line\s+(\d+)\s+column\s+(\d+)/i);
     if (lineMatch) {
+      const targetLine = Number(lineMatch[1]);
+      const targetColumn = Number(lineMatch[2]);
       const lines = source.split("\n");
       let offset = 0;
 
-      for (let i = 0; i < Number(lineMatch[1]) - 1; i++) {
-        offset += (lines[i] || "").length + 1;
+      for (let i = 0; i < targetLine - 1 && i < lines.length; i++) {
+        offset += lines[i].length + 1;
       }
 
-      position = offset + Number(lineMatch[2]) - 1;
+      position = offset + Math.max(0, targetColumn - 1);
+      accuracy = "browser-reported";
     }
   }
 
+  // If the browser gives no location, use a known suspicious token when possible.
   if (position === null) {
+    const suspiciousPatterns = [
+      /,\s*[}\]]/,
+      /'[^']*'\s*:/,
+      /\/\/|\/\*/,
+      /([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/
+    ];
+
+    for (const pattern of suspiciousPatterns) {
+      const match = pattern.exec(source);
+      if (match) {
+        position = match.index;
+        accuracy = "heuristic";
+        break;
+      }
+    }
+  }
+
+  if (position === null || !Number.isFinite(position)) {
     position = source.length;
+    accuracy = "approximate";
   }
 
   position = Math.max(0, Math.min(position, source.length));
 
   const before = source.slice(0, position);
   const line = before.split("\n").length;
-  const column = before.length - before.lastIndexOf("\n");
+  const lastNewline = before.lastIndexOf("\n");
+  const column = position - lastNewline;
 
-  return { position, line, column };
+  return { position, line, column, accuracy };
 }
-
 function diagnose(source, error) {
   const checks = [
     {
@@ -924,9 +1055,16 @@ function investigate() {
     const location = locateError(error, source);
     const diagnosis = diagnose(source, error);
 
+    highlightErrorLine(location.line);
+
     const lines = source.split("\n");
     const nearby = lines[location.line - 1] || "";
     const safeError = escapeHTML(error.message);
+    const locationNote = location.accuracy === "browser-reported"
+      ? "Location supplied by your browser's JSON parser."
+      : location.accuracy === "heuristic"
+        ? "Approximate location based on a suspicious JSON pattern."
+        : "Approximate location only; your browser did not provide a precise position.";
 
     result.innerHTML = `
       ${showStatus("error","⚠","Case detected: JSON is invalid","A syntax error prevented your JSON from being parsed.")}
@@ -935,6 +1073,7 @@ function investigate() {
         <p>${safeError}</p>
         <br>
         <p class="location">Line ${location.line}, Column ${location.column}</p>
+        <p class="error-location-note">${locationNote}</p>
         <br>
         <p><code>${escapeHTML(nearby.slice(0,140)) || "(end of input)"}</code></p>
       </div>
@@ -1015,6 +1154,8 @@ function downloadJSON() {
 
 function clearInput() {
   input.value = "";
+  clearErrorHighlight();
+  renderLineNumbers();
   document.getElementById("charCount").textContent = "0 characters";
   validJSON = false;
   updateButtons(false);
@@ -1036,9 +1177,13 @@ function loadBroken() {
 
   document.getElementById("charCount").textContent =
     input.value.length + " characters";
+  clearErrorHighlight();
+  renderLineNumbers();
 
   investigate();
 }
+
+renderLineNumbers();
 
 function loadValid() {
   input.value = `{
@@ -1055,6 +1200,8 @@ function loadValid() {
 
   document.getElementById("charCount").textContent =
     input.value.length + " characters";
+  clearErrorHighlight();
+  renderLineNumbers();
 
   investigate();
 }
