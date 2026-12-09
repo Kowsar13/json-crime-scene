@@ -356,6 +356,102 @@ footer a {
   .result-content { min-height: 280px; }
   .header-tag { display: none; }
 }
+  
+/* ===== JSON CRIME SCENE: 8-BIT THEME ===== */
+
+:root {
+  --bg: #090f0b;
+  --panel: #101b13;
+  --panel2: #18251a;
+  --border: #54734d;
+  --text: #e4f3d8;
+  --muted: #9caf91;
+  --purple: #a8e063;
+  --green: #a8e063;
+  --red: #ff665e;
+  --yellow: #ffc857;
+}
+
+body {
+  background:
+    linear-gradient(rgba(130,190,100,.035) 1px, transparent 1px),
+    linear-gradient(90deg,rgba(130,190,100,.035) 1px, transparent 1px),
+    var(--bg);
+  background-size: 4px 4px;
+  font-family: "Courier New", monospace;
+}
+
+.logo, button, .panel, .status, .diagnostic, .stat {
+  border-radius: 0;
+}
+
+.logo {
+  background: var(--green);
+  color: #10180e;
+  box-shadow: 4px 4px 0 #405b36;
+}
+
+.panel {
+  border: 2px solid var(--border);
+  box-shadow: 5px 5px 0 #050906;
+}
+
+.panel-head {
+  background: #1a2a1c;
+  border-bottom: 2px solid var(--border);
+  letter-spacing: 1px;
+}
+
+.hero h2 {
+  text-transform: uppercase;
+  letter-spacing: -1px;
+}
+
+.hero h2 span {
+  color: var(--green);
+}
+
+button {
+  border: 2px solid var(--border);
+  border-radius: 0;
+  background: #1a2a1c;
+  box-shadow: 3px 3px 0 #050906;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+button:hover {
+  transform: translate(-1px,-1px);
+  box-shadow: 4px 4px 0 #050906;
+  border-color: var(--green);
+}
+
+button.primary {
+  background: var(--green);
+  color: #10180e;
+  border: 2px solid var(--green);
+  box-shadow: 3px 3px 0 #405b36;
+}
+
+textarea, pre {
+  font-family: "Courier New", monospace;
+}
+
+.status.success { border: 2px solid var(--green); }
+.status.error { border: 2px solid var(--red); }
+.status.neutral { border: 2px solid var(--border); }
+
+.diagnostic, .stat {
+  border: 1px solid var(--border);
+  background: #0c150e;
+}
+
+.tip {
+  border-left: 4px solid var(--yellow);
+  border-radius: 0;
+  background: #272313;
+}
+
 </style>
 </head>
 
