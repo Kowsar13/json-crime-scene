@@ -1,0 +1,756 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1020">
+<title>JSON Crime Scene — Debug Your JSON</title>
+<meta name="description" content="Investigate broken JSON. Find syntax errors, understand the problem, and format your JSON instantly. Free browser-based developer tool.">
+
+<style>
+:root {
+  --bg: #0b1020;
+  --panel: #121a2d;
+  --panel2: #19243a;
+  --border: #293750;
+  --text: #e9efff;
+  --muted: #91a0ba;
+  --purple: #9b8cff;
+  --green: #4adea2;
+  --red: #ff7185;
+  --yellow: #ffd166;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% -20%, #28345a 0%, transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+header {
+  max-width: 1200px;
+  margin: auto;
+  padding: 24px 24px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg,#a78bfa,#635bdf);
+  color: white;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.brand h1 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.brand p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.header-tag {
+  border: 1px solid var(--border);
+  color: var(--green);
+  padding: 7px 12px;
+  border-radius: 30px;
+  font-size: 11px;
+}
+
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 36px 24px 70px;
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: 34px;
+}
+
+.eyebrow {
+  color: var(--purple);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.hero h2 {
+  font-size: clamp(30px,5vw,49px);
+  margin: 12px 0;
+  letter-spacing: -2px;
+}
+
+.hero h2 span {
+  color: var(--purple);
+}
+
+.hero p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  max-width: 580px;
+  margin: auto;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.panel {
+  background: rgba(18,26,45,.95);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panel-head {
+  padding: 15px 17px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.panel-head strong {
+  font-size: 13px;
+}
+
+.panel-head span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 340px;
+  resize: vertical;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #c8d7ff;
+  padding: 20px;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  tab-size: 2;
+}
+
+textarea::placeholder {
+  color: #586782;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 14px;
+  border-top: 1px solid var(--border);
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 13px;
+  background: var(--panel2);
+  color: var(--text);
+  font-weight: 650;
+  font-size: 11px;
+  transition: .2s;
+}
+
+button:hover {
+  border-color: var(--purple);
+  transform: translateY(-1px);
+}
+
+button.primary {
+  background: linear-gradient(120deg,#8b7cf6,#6459d5);
+  border: none;
+  color: white;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.result-content {
+  padding: 20px;
+  min-height: 340px;
+}
+
+.status {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 15px;
+  border-radius: 10px;
+  background: var(--panel2);
+  margin-bottom: 18px;
+}
+
+.status-icon {
+  font-size: 25px;
+}
+
+.status strong {
+  font-size: 14px;
+}
+
+.status p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.status.success {
+  border: 1px solid #246b50;
+}
+
+.status.error {
+  border: 1px solid #803d50;
+}
+
+.status.neutral {
+  border: 1px solid var(--border);
+}
+
+.diagnostic {
+  margin-top: 16px;
+  padding: 14px;
+  background: #10182a;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.diagnostic h3 {
+  margin: 0 0 9px;
+  font-size: 12px;
+}
+
+.diagnostic p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.diagnostic code {
+  color: var(--yellow);
+}
+
+.diagnostic .location {
+  color: var(--red);
+  font-family: monospace;
+}
+
+.tip {
+  border-left: 3px solid var(--purple);
+  padding: 11px 13px;
+  margin-top: 15px;
+  background: #191d37;
+  border-radius: 0 8px 8px 0;
+}
+
+.tip strong {
+  font-size: 11px;
+  color: var(--purple);
+}
+
+.tip p {
+  margin: 5px 0 0;
+  color: #c4cce0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.stat {
+  background: var(--panel2);
+  border-radius: 9px;
+  padding: 12px;
+}
+
+.stat span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.stat strong {
+  font-size: 15px;
+}
+
+.output {
+  display: none;
+  margin-top: 16px;
+}
+
+.output pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 190px;
+  overflow: auto;
+  color: var(--green);
+  background: #0a1220;
+  padding: 13px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  padding: 22px;
+  font-size: 11px;
+}
+
+footer a {
+  color: var(--purple);
+  text-decoration: none;
+}
+
+@media(max-width:750px) {
+  .workspace { grid-template-columns: 1fr; }
+  main { padding: 25px 13px 45px; }
+  header { padding: 17px 13px; }
+  textarea { min-height: 250px; }
+  .result-content { min-height: 280px; }
+  .header-tag { display: none; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">{ }</div>
+    <div>
+      <h1>JSON Crime Scene</h1>
+      <p>THE JSON INVESTIGATION TOOL</p>
+    </div>
+  </div>
+  <div class="header-tag">100% FREE · PRIVATE · BROWSER-BASED</div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="eyebrow">YOUR JSON INVESTIGATION STARTS HERE</div>
+  <h2>Something broke.<br><span>Find the culprit.</span></h2>
+  <p>Paste your JSON. We'll investigate syntax errors, locate the problem and explain how to fix it. No registration. No API keys.</p>
+</section>
+
+<section class="workspace">
+
+<div class="panel">
+  <div class="panel-head">
+    <strong>01 / EVIDENCE INPUT</strong>
+    <span id="charCount">0 characters</span>
+  </div>
+
+  <textarea id="jsonInput" spellcheck="false"
+    placeholder='Paste your JSON here...
+
+{
+  "name": "John",
+  "age": 25
+}'></textarea>
+
+  <div class="actions">
+    <button class="primary" onclick="investigate()">Investigate JSON</button>
+    <button onclick="loadBroken()">Load broken sample</button>
+    <button onclick="loadValid()">Valid sample</button>
+    <button onclick="clearInput()">Clear</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <strong>02 / INVESTIGATION REPORT</strong>
+    <span id="reportState">Awaiting evidence</span>
+  </div>
+
+  <div class="result-content" id="result">
+    <div class="status neutral">
+      <div class="status-icon">🔍</div>
+      <div>
+        <strong>Ready to investigate</strong>
+        <p>Your JSON report will appear here.</p>
+      </div>
+    </div>
+
+    <div class="diagnostic">
+      <h3>HOW IT WORKS</h3>
+      <p>We use your browser's native JSON parser to examine your input and provide diagnostic information.</p>
+    </div>
+  </div>
+</div>
+
+</section>
+
+<section class="panel" style="margin-top:18px">
+  <div class="panel-head">
+    <strong>03 / QUICK ACTIONS</strong>
+    <span>Available after validation</span>
+  </div>
+  <div class="actions">
+    <button id="formatBtn" onclick="transformJSON(2)" disabled>Format JSON</button>
+    <button id="minifyBtn" onclick="transformJSON(0)" disabled>Minify JSON</button>
+    <button id="copyBtn" onclick="copyJSON()" disabled>Copy JSON</button>
+    <button id="downloadBtn" onclick="downloadJSON()" disabled>Download JSON</button>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  JSON Crime Scene · Built for developers, by developers.<br>
+  Your data stays in your browser. No server uploads.
+  <br><br>
+  <a href="https://github.com/" target="_blank" rel="noopener">Open-source project on GitHub</a>
+</footer>
+
+<script>
+const input = document.getElementById("jsonInput");
+const result = document.getElementById("result");
+const reportState = document.getElementById("reportState");
+
+let validData = null;
+let validJSON = false;
+
+input.addEventListener("input", () => {
+  document.getElementById("charCount").textContent =
+    input.value.length + " characters";
+
+  validJSON = false;
+  updateButtons(false);
+  reportState.textContent = "Evidence changed";
+});
+
+function updateButtons(enabled) {
+  ["formatBtn","minifyBtn","copyBtn","downloadBtn"]
+    .forEach(id => document.getElementById(id).disabled = !enabled);
+}
+
+function showStatus(type, icon, heading, message) {
+  return `
+    <div class="status ${type}">
+      <div class="status-icon">${icon}</div>
+      <div>
+        <strong>${heading}</strong>
+        <p>${message}</p>
+      </div>
+    </div>`;
+}
+
+function locateError(error, source) {
+  let position = null;
+
+  const match = error.message.match(/position\s+(\d+)/i);
+
+  if (match) {
+    position = Number(match[1]);
+  }
+
+  if (position === null) {
+    const lineMatch = error.message.match(/line\s+(\d+)\s+column\s+(\d+)/i);
+
+    if (lineMatch) {
+      const lines = source.split("\n");
+      let offset = 0;
+
+      for (let i = 0; i < Number(lineMatch[1]) - 1; i++) {
+        offset += (lines[i] || "").length + 1;
+      }
+
+      position = offset + Number(lineMatch[2]) - 1;
+    }
+  }
+
+  if (position === null) {
+    position = source.length;
+  }
+
+  position = Math.max(0, Math.min(position, source.length));
+
+  const before = source.slice(0, position);
+  const line = before.split("\n").length;
+  const column = before.length - before.lastIndexOf("\n");
+
+  return { position, line, column };
+}
+
+function diagnose(source, error) {
+  const checks = [
+    {
+      pattern: /,\s*[}\]]/,
+      title: "Trailing comma detected",
+      fix: "Remove the comma immediately before the closing brace or bracket."
+    },
+    {
+      pattern: /'[^']*'\s*:/,
+      title: "Single quotes detected",
+      fix: "JSON requires double quotes around property names and string values."
+    },
+    {
+      pattern: /\/\/|\/\*/,
+      title: "Possible comment detected",
+      fix: "Standard JSON does not support JavaScript-style comments. Remove them."
+    },
+    {
+      pattern: /([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/,
+      title: "Possible unquoted property name",
+      fix: "Property names in JSON must be enclosed in double quotes."
+    },
+    {
+      pattern: /"[^"]*"\s*:\s*[^",\s}\]]+\s+"/,
+      title: "Possible missing comma",
+      fix: "Check whether two values or properties are missing a comma between them."
+    }
+  ];
+
+  for (const check of checks) {
+    if (check.pattern.test(source)) {
+      return { title: check.title, fix: check.fix };
+    }
+  }
+
+  if (/Unexpected end|end of JSON input/i.test(error.message)) {
+    return {
+      title: "Unexpected end of input",
+      fix: "Check whether you forgot to close a string, object, array or bracket."
+    };
+  }
+
+  return {
+    title: "Syntax error detected",
+    fix: "Check the highlighted location. Look for missing quotes, commas, colons or brackets."
+  };
+}
+
+function investigate() {
+  const source = input.value;
+
+  if (!source.trim()) {
+    result.innerHTML = showStatus(
+      "neutral", "📝", "No evidence found",
+      "Paste some JSON before starting the investigation."
+    );
+    reportState.textContent = "Empty input";
+    updateButtons(false);
+    return;
+  }
+
+  try {
+    validData = JSON.parse(source);
+    validJSON = true;
+
+    const formatted = JSON.stringify(validData, null, 2);
+    const keys = countKeys(validData);
+    const size = new Blob([source]).size;
+
+    result.innerHTML = `
+      ${showStatus("success","✓","Case solved!","Your JSON is valid. No syntax errors detected.")}
+      <div class="stats">
+        <div class="stat"><span>OBJECT KEYS</span><strong>${keys}</strong></div>
+        <div class="stat"><span>FILE SIZE</span><strong>${size} B</strong></div>
+        <div class="stat"><span>TYPE</span><strong>${Array.isArray(validData) ? "Array" : validData === null ? "Null" : typeof validData === "object" ? "Object" : typeof validData}</strong></div>
+      </div>
+      <div class="diagnostic">
+        <h3>INVESTIGATION RESULT</h3>
+        <p>Your input passed the browser's JSON syntax validation. You can now format, minify, copy or download it.</p>
+      </div>
+      <div class="output" style="display:block">
+        <h3 style="font-size:12px">FORMATTED PREVIEW</h3>
+        <pre>${escapeHTML(formatted)}</pre>
+      </div>
+    `;
+
+    reportState.textContent = "Valid JSON";
+    updateButtons(true);
+
+  } catch (error) {
+    validJSON = false;
+    updateButtons(false);
+
+    const location = locateError(error, source);
+    const diagnosis = diagnose(source, error);
+
+    const lines = source.split("\n");
+    const nearby = lines[location.line - 1] || "";
+    const safeError = escapeHTML(error.message);
+
+    result.innerHTML = `
+      ${showStatus("error","⚠","Case detected: JSON is invalid","A syntax error prevented your JSON from being parsed.")}
+      <div class="diagnostic">
+        <h3>ERROR DETAILS</h3>
+        <p>${safeError}</p>
+        <br>
+        <p class="location">Line ${location.line}, Column ${location.column}</p>
+        <br>
+        <p><code>${escapeHTML(nearby.slice(0,140)) || "(end of input)"}</code></p>
+      </div>
+      <div class="tip">
+        <strong>LIKELY CAUSE: ${diagnosis.title}</strong>
+        <p>${diagnosis.fix}</p>
+      </div>
+      <div class="diagnostic">
+        <h3>INVESTIGATION NOTES</h3>
+        <p>Inspect the indicated line and check its surrounding punctuation. The suggested cause is a heuristic, not a guaranteed correction.</p>
+      </div>
+    `;
+
+    reportState.textContent = "Error detected";
+  }
+}
+
+function countKeys(data) {
+  if (Array.isArray(data)) {
+    return data.reduce((total,item) => total + countKeys(item),0);
+  }
+
+  if (data !== null && typeof data === "object") {
+    return Object.keys(data).length +
+      Object.values(data).reduce((total,item) => total + countKeys(item),0);
+  }
+
+  return 0;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function transformJSON(spaces) {
+  if (!validJSON) return;
+
+  const output = JSON.stringify(validData,null,spaces);
+  input.value = output;
+  document.getElementById("charCount").textContent =
+    output.length + " characters";
+
+  investigate();
+}
+
+async function copyJSON() {
+  if (!validJSON) return;
+
+  try {
+    await navigator.clipboard.writeText(input.value);
+    reportState.textContent = "Copied successfully";
+  } catch {
+    input.select();
+    document.execCommand("copy");
+    reportState.textContent = "Copy attempted";
+  }
+}
+
+function downloadJSON() {
+  if (!validJSON) return;
+
+  const blob = new Blob([input.value],{type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = "investigated.json";
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+function clearInput() {
+  input.value = "";
+  document.getElementById("charCount").textContent = "0 characters";
+  validJSON = false;
+  updateButtons(false);
+  reportState.textContent = "Awaiting evidence";
+
+  result.innerHTML = showStatus(
+    "neutral","🔍","Ready to investigate",
+    "Your JSON report will appear here."
+  );
+}
+
+function loadBroken() {
+  input.value = `{
+  "name": "Kowsar",
+  "role": "Developer",
+  "skills": ["Python", "JavaScript",],
+  "active": true
+}`;
+
+  document.getElementById("charCount").textContent =
+    input.value.length + " characters";
+
+  investigate();
+}
+
+function loadValid() {
+  input.value = `{
+  "project": "JSON Crime Scene",
+  "version": "1.0.0",
+  "features": [
+    "Error detection",
+    "JSON formatting",
+    "Minification"
+  ],
+  "free": true,
+  "rating": 5
+}`;
+
+  document.getElementById("charCount").textContent =
+    input.value.length + " characters";
+
+  investigate();
+}
+</script>
+
+</body>
+</html>
